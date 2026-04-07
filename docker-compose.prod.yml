@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PROD_DB_PASSWORD}
+      POSTGRES_DB: appdb
+    volumes:
+      - prod_postgres_data:/var/lib/postgresql/data
+    restart: always
+
+  backend:
+    image: ${CI_REGISTRY_IMAGE}/backend:latest
+    environment:
+      - PORT=8080
+      - DATABASE_URL=postgres://postgres:${PROD_DB_PASSWORD}@db:5432/appdb
+    depends_on:
+      - db
+    restart: always
+
+  frontend:
+    image: ${CI_REGISTRY_IMAGE}/frontend:latest
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  prod_postgres_data:
